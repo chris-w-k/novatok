@@ -35,6 +35,11 @@ browser window.
 After one or two minutes the feed is at
 `https://<user>.github.io/<repository>/`.
 
+If the folder is `/ (root)`, the feed is at
+`https://<user>.github.io/<repository>/docs/`. The page `index.html` at the
+root of the repository sends the browser there, so the short address works
+with the two settings.
+
 ## Change it
 
 | Folder or file | What it is |
