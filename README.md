@@ -78,6 +78,20 @@ A user who gives correct answers gets fewer repeats. A wrong answer brings
 the word back sooner and more times. At the end of a round, the feed shows
 the result of the round.
 
+A word has more clips than a user sees. The feed selects the clips for each
+user: a clip that the user did not see comes first, the second try after a
+wrong answer uses the clip of the card that went wrong, and no clip must
+come. Three more rules for special clips (`src/engine.js`):
+
+- **A story in parts.** A clip can name the clip that the user must see
+  before it (`after` in `src/content.js`). The parts come in sequence, or not
+  at all.
+- **"Say it right".** A clip that starts with a wrong form of the word
+  (`notFirst`) is not the first clip of a new word.
+- **Clips that wait.** `HOLD` in `src/content.js` lists clips that are
+  complete but not in the feed, with the reason. Their files are not in
+  `docs/`.
+
 ## Limits
 
 - The check of what the user says uses a feature of Claude artifacts. In a

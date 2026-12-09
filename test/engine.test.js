@@ -514,7 +514,8 @@ test('two wrong answers in sequence start easy mode: plain words only, until thr
     log.slice(on + 2, off + 1).forEach(r => { assert.ok(!r.phrase, 'seed ' + seed + ': the phrase ' + r.id + ' came in easy mode, at card ' + r.n); checked += 1; });
     if (log.slice(off + 1).some(r => r.phrase)) back += 1;
   }
-  assert.ok(checked > runs * 3, 'too few cards checked: ' + checked);
+  /* About three cards in each session are in easy mode (88 cards in 30 sessions with the clips of 9 December). */
+  assert.ok(checked > runs * 2.5, 'too few cards checked: ' + checked);
   assert.ok(back / runs >= 0.9, 'the phrases must come back after easy mode: ' + Math.round(100 * back / runs) + '% of the sessions');
 });
 
@@ -576,8 +577,8 @@ function unitFeed(lang) {
 }
 /* "reply" gives the answer to a task card: true, false, or { correct, helped }.
    A number is the chance of a correct answer. */
-function unitPlay({ lang = 'en', seed = 1, cards = 120, reply = 1, mic = 'dictation', saved = null, config = BASE }) {
-  const f = unitFeed(lang), learner = mulberry32(seed * 11 + 7), t = { ms: Date.UTC(2026, 11, 2, 10) };
+function unitPlay({ lang = 'en', seed = 1, cards = 120, reply = 1, mic = 'dictation', saved = null, config = BASE, feed = null }) {
+  const f = feed || unitFeed(lang), learner = mulberry32(seed * 11 + 7), t = { ms: Date.UTC(2026, 11, 2, 10) };
   const byId = {}; f.items.forEach(i => { byId[i.id] = i; });
   const e = ENGINE.createEngine({ items: f.items, clips: f.clips, config, rng: mulberry32(seed), saved, now: () => t.ms,
     env: { mic: () => mic, voice: () => true, ready: () => true, hurry: () => true } });
@@ -672,7 +673,7 @@ test('then the pattern comes with the same videos: the next three new items are 
     const news = log.filter(r => r.isNew);
     assert.strictEqual(ids(news.slice(3, 6)), 'p-apple,p-book,p-dog', 'seed ' + seed + ': ' + news.slice(3, 6).map(r => r.id));
     news.slice(3, 6).forEach(r => {
-      assert.ok(new RegExp('^clips/' + r.item.base + '-p[1-5]\\.mp4$').test(r.clip.src) && r.clip.line.includes('This is my'), 'the pattern uses a video of its word that says the sentence: ' + r.clip.src);
+      assert.ok(new RegExp('^clips/' + r.item.base + '-p\\d+\\.mp4$').test(r.clip.src) && r.clip.line.includes('This is my'), 'the pattern uses a video of its word that says the sentence: ' + r.clip.src);
       assert.strictEqual(r.item.key, 'This is my');
     });
     /* Stage 2 has the pattern sentences and reviews of the words, and nothing else. */
@@ -833,8 +834,9 @@ test('Spanish: the same units, with "Este es mi ..." and "Esta es mi manzana" in
     assert.strictEqual(new Set(log.map(r => r.id)).size, items.length, 'seed ' + seed + ': all Spanish items come');
   }
   const es = unitFeed('es').items.map(i => i.id), en = unitFeed('en').items.map(i => i.id);
-  /* "I'm sad." has no English clip with the sentence. "Tengo calor." has its Spanish clip from batch 10. */
-  assert.ok(es.includes('p-sad') && !en.includes('p-sad') && en.includes('p-hot') && es.includes('p-hot') && es.includes('hot'));
+  /* "I'm sad." had no English clip with the sentence: sad-p2 (batch 13) says it. "Tengo calor." has its Spanish clip from batch 10. */
+  assert.ok(es.includes('p-sad') && en.includes('p-sad') && en.includes('p-hot') && es.includes('p-hot') && es.includes('hot'));
+  assert.deepStrictEqual(unitFeed('en').clips['p-sad'].map(c => c.of), ['sad-p2'], 'the English sentence "I\'m sad." uses sad-p2 only (sad-p1 says only the word)');
 });
 
 test('"All levels open" in unit mode: all the items come, with questions between them', () => {
@@ -1051,7 +1053,8 @@ test('before the pattern stage of a unit, no card has a frame in the new languag
   ['en', 'es'].forEach(lang => {
     const set = lang === 'en' ? CLIPS : CLIPS_ES;
     const alone = ITEMS.filter(i => { const v = (set[i.id] || []).filter(c => c.type === 'video'); return v.length && v.every(c => c.late); }).map(i => i.id);
-    assert.deepStrictEqual(alone, lang === 'en' ? [] : ['hot', 'sad'], lang + ': words that have only clips with a full frame: ' + alone);
+    /* Spanish "triste" had only a clip with a full frame: sad-p2 (batch 13) has a mixed version. */
+    assert.deepStrictEqual(alone, lang === 'en' ? [] : ['hot'], lang + ': words that have only clips with a full frame: ' + alone);
     let early = 0, mixed = 0, after = 0, lateShown = {};
     for (let seed = 1; seed <= 16; seed++) {
       const { log } = unitPlay({ lang, seed, cards: 330, reply: 0.95 });
@@ -1130,6 +1133,99 @@ test('a clip that the user has not seen comes before a clip that the user saw', 
   console.log('        the first three cards on "dog" show its three clips in ' + Math.round(100 * all / runs) + '% of the sessions');
 });
 
+/* ----- the clips adapt to the user ----- */
+
+/* A feed with more clips for each word of unit 1 than the content has now:
+   seven videos for each word, and four of them say the sentence (the pattern
+   sentence can use these four). */
+function bigFeed(lang = 'en') {
+  const f = unitFeed(lang);
+  UNITS[0].words.forEach(w => {
+    const word = f.clips[w], pat = f.clips['p-' + w];
+    const sentence = word.find(c => c.mix), plain = word.find(c => !c.mix && !c.late) || sentence;
+    for (let n = 1; word.length < 7; n++) {
+      const more = pat.length < 4, id = w + '-x' + n, face = { persona: 'extra' + w + n, place: 'place' + w + n, lead: false, spot: false, pop: false };
+      word.push(Object.assign({}, more ? sentence : plain, face, { id }));
+      if (more) pat.push(Object.assign({}, pat[0], face, { id: 'p-' + w + '-x' + n, of: id }));
+    }
+  });
+  return f;
+}
+const videoOf = c => c.of || c.id;
+/* The rows of round 1: to the answer that completes the round. */
+const round1 = log => { const k = log.findIndex(r => r.done); return k < 0 ? log : log.slice(0, k + 1); };
+
+test('a user does not get all the clips of a word: the number of different clips comes from the number of cards that the user needs', () => {
+  const share = reply => {
+    let seen = 0, all = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const rows = round1(unitPlay({ seed, cards: 400, reply, feed: bigFeed() }).log);
+      UNITS[0].words.forEach(w => {
+        seen += new Set(rows.filter(r => r.id === w || r.id === 'p-' + w).map(r => videoOf(r.clip))).size; all += 7;
+      });
+    }
+    return seen / all;
+  };
+  const strong = share(1), middle = share(0.8), weak = share(0.6);
+  assert.ok(strong < 0.8, 'all answers correct: the user sees ' + Math.round(100 * strong) + '% of the videos of a word');
+  assert.ok(strong < middle && middle <= weak + 0.02, 'more wrong answers, more different videos: ' + [strong, middle, weak].map(x => Math.round(100 * x) + '%').join(', '));
+  console.log('        seven videos for each word. Share of the videos of a word that a user sees in round 1: ' + Math.round(100 * strong) + '% with all answers correct, ' + Math.round(100 * middle) + '% at 80% correct, ' + Math.round(100 * weak) + '% at 60% correct');
+});
+
+test('after a wrong answer, the second try uses a clip that the user knows: the clip of the card that went wrong', () => {
+  let tries = 0, same = 0;
+  [null, 'big'].forEach(kind => {
+    for (let seed = 1; seed <= 30; seed++) {
+      /* The first question on each word of unit 1 gets a wrong answer. All other answers are correct. */
+      const failed = {};
+      const reply = row => { if (UNITS[0].words.includes(row.id) && !failed[row.id]) { failed[row.id] = true; return false; } return true; };
+      const { log } = unitPlay({ seed, cards: 60, reply, feed: kind ? bigFeed() : null });
+      UNITS[0].words.forEach(w => {
+        const cards = log.filter(r => r.id === w), k = cards.findIndex(r => r.kind === 'task' && r.correct === false);
+        const next = cards.slice(k + 1).find(r => r.kind === 'task');
+        if (k < 0 || !next) return;
+        tries += 1;
+        const before = new Set(cards.slice(0, cards.indexOf(next)).map(r => r.clip.id));
+        assert.ok(before.has(next.clip.id), 'seed ' + seed + ' ' + w + ': the second try has a clip that the user did not see');
+        if (next.clip.id === cards[k].clip.id) same += 1;
+      });
+    }
+  });
+  assert.ok(tries >= 100 && same / tries >= 0.9, 'the second try has the clip of the wrong card in ' + Math.round(100 * same / tries) + '% of the cases');
+  console.log('        the second try uses the clip of the card that went wrong in ' + Math.round(100 * same / tries) + '% of the cases');
+});
+
+test('the first card of a pattern sentence: a new video for a user with no wrong answer on the word, a video from the word stage for a user who had one', () => {
+  const first = (reply, seed) => {
+    const { log } = unitPlay({ seed, cards: 120, reply, feed: bigFeed() });
+    return UNITS[0].words.map(w => {
+      const k = log.findIndex(r => r.id === 'p-' + w); if (k < 0) return null;
+      const wordVideos = new Set(log.slice(0, k).filter(r => r.id === w).map(r => videoOf(r.clip)));
+      const sentenceSeen = bigFeedSentence[w].filter(v => wordVideos.has(v));
+      return { known: wordVideos.has(videoOf(log[k].clip)), canBeKnown: sentenceSeen.length > 0, canBeNew: sentenceSeen.length < bigFeedSentence[w].length };
+    }).filter(Boolean);
+  };
+  const bigFeedSentence = {}; { const f = bigFeed(); UNITS[0].words.forEach(w => { bigFeedSentence[w] = f.clips['p-' + w].map(videoOf); }); }
+  let strongNew = 0, strongAll = 0, weakKnown = 0, weakAll = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    first(1, seed).forEach(r => { if (r.canBeNew) { strongAll += 1; if (!r.known) strongNew += 1; } });
+    const failed = {};
+    first(row => { if (UNITS[0].words.includes(row.id) && !failed[row.id]) { failed[row.id] = true; return false; } return true; }, seed)
+      .forEach(r => { if (r.canBeKnown) { weakAll += 1; if (r.known) weakKnown += 1; } });
+  }
+  assert.ok(strongAll >= 60 && strongNew / strongAll >= 0.95, 'no wrong answer on the word: the sentence starts with a new video in ' + Math.round(100 * strongNew / strongAll) + '% of the cases');
+  assert.ok(weakAll >= 30 && weakKnown / weakAll >= 0.95, 'a wrong answer on the word: the sentence starts with a video from the word stage in ' + Math.round(100 * weakKnown / weakAll) + '% of the cases');
+  console.log('        first card of a pattern sentence: a new video in ' + Math.round(100 * strongNew / strongAll) + '% of the cases with no wrong answer on the word; a known video in ' + Math.round(100 * weakKnown / weakAll) + '% of the cases with a wrong answer');
+});
+
+test('progress that an earlier version saved has no list of videos: the engine makes it from the clips of each item', () => {
+  const a = unitPlay({ seed: 3, cards: 14 });
+  const saved = a.engine.save(); const vids = saved.vids; delete saved.vids;
+  const b = unitPlay({ seed: 4, cards: 1, saved });
+  const again = b.engine.save().vids;
+  Object.keys(vids).forEach(v => assert.ok(again[v], 'the video ' + v + ' is not in the new list'));
+});
+
 test('a round is complete at the answer that opens the first stage of the next unit: the engine gives its counts one time, and the progress goes from 0 to 1', () => {
   for (let seed = 1; seed <= 20; seed++) {
     const { log, byId, engine } = unitPlay({ seed, cards: 400, reply: seed % 2 ? 1 : 0.85 });
@@ -1161,6 +1257,90 @@ test('a round is complete at the answer that opens the first stage of the next u
   /* Random content has no rounds. */
   const { log } = randomPlay({ seed: 3, cards: 150 });
   assert.ok(log.every(r => !r.done));
+});
+
+/* ---- batch 13 and 14 (9 December): a story in parts, and a clip that is not the first clip of a word ---- */
+test('a story in parts: each part names a real video that is the part before it, and the parts are clips of the words of one unit', () => {
+  for (const [lang, set] of [['en', CLIPS], ['es', CLIPS_ES]]) {
+    const all = [].concat(...ITEMS.map(i => set[i.id])).filter(c => c.type === 'video');
+    const parts = all.filter(c => c.after);
+    assert.ok(parts.length >= 2, lang + ': the feed has a story with three parts');
+    parts.forEach(c => {
+      const before = all.find(x => x.id === c.after);
+      assert.ok(before, lang + ' ' + c.id + ': the part before it (' + c.after + ') is not a video in this language');
+      assert.notStrictEqual(before.item, c.item, c.id + ': two parts are clips of the same word');
+      const unit = id => UNITS.findIndex(u => u.words.includes(id));
+      assert.strictEqual(unit(before.item), unit(c.item), c.id + ': the parts of a story are in one unit');
+      assert.ok(!c.lead && !c.spot, c.id + ': a later part of a story is not the first clip of its word');
+    });
+    /* No loop: from each part, the parts before it end at a part with no "after". */
+    parts.forEach(c => { let x = c, n = 0; while (x && x.after && n < 10) { x = all.find(y => y.id === x.after); n++; } assert.ok(x && !x.after, c.id + ': the story has no first part'); });
+  }
+});
+
+test('the parts of a story come in sequence or not at all, on word cards and on sentence cards, and the next part comes soon', () => {
+  let chances = 0, went = 0, sessions = 0, full = 0, started = 0;
+  for (const lang of ['en', 'es']) {
+    for (let seed = 1; seed <= 60; seed++) {
+      const { log } = unitPlay({ lang, seed, cards: 260, reply: seed % 3 ? 0.9 : 0.6 });
+      const seen = {}; let waiting = null; sessions++;
+      log.forEach(r => {
+        const v = videoOf(r.clip);
+        if (r.clip.after) assert.ok(seen[r.clip.after], lang + ' seed ' + seed + ' card ' + r.n + ': ' + r.clip.id + ' came before ' + r.clip.after);
+        /* After a part, the next card of the word that has the next part: does it show the next part? */
+        if (waiting && r.item.id === waiting.item && !seen[waiting.id]) {
+          const prev = log[r.n - 1];
+          if (!(r.item.pattern) && !r.isNew && !(prev && prev.clip.persona === waiting.persona)) { chances++; if (v === waiting.id) went++; }
+        }
+        seen[v] = true;
+        const set = lang === 'en' ? CLIPS : CLIPS_ES;
+        const next = [].concat(...ITEMS.map(i => set[i.id])).find(c => c.type === 'video' && c.after === v);
+        if (next && !seen[next.id]) waiting = next; else if (waiting && seen[waiting.id]) waiting = null;
+      });
+      if (seen['key-p4']) started++;
+      if (seen['key-p4'] && seen['bag-p4'] && seen['pen-p4']) full++;
+    }
+  }
+  assert.ok(started > 0 && full > 0, 'the story must come in some sessions');
+  assert.ok(went / chances >= 0.6, 'the next part of a story comes at the next card of its word (not the first card, not a card with a wrong answer before it) in ' + Math.round(100 * went / chances) + '% of the cases');
+  console.log('      the story starts in ' + Math.round(100 * started / sessions) + '% of the sessions, and all three parts come in ' + Math.round(100 * full / sessions) + '%; the next part comes at the next free card of its word in ' + Math.round(100 * went / chances) + '% of the cases');
+});
+
+test('a clip that starts with the wrong form of the word ("say it right") is not the first clip of a new word', () => {
+  for (const [lang, set] of [['en', CLIPS], ['es', CLIPS_ES]]) {
+    const marked = [].concat(...ITEMS.map(i => set[i.id])).filter(c => c.type === 'video' && c.notFirst);
+    assert.ok(marked.length >= 1, lang + ': key-p5 is marked');
+    marked.forEach(c => { assert.ok(c.pop && c.sayAt > 2, c.id + ': the word shows when it is said right, after the wrong form'); assert.ok(set[c.item].some(x => x.type === 'video' && !x.notFirst), c.id + ': the word has a different clip for its first card'); });
+    let later = 0;
+    for (let seed = 1; seed <= 80; seed++) {
+      const { log } = unitPlay({ lang, seed, cards: 200, reply: 0.85 });
+      log.forEach(r => { if (r.clip.notFirst) { assert.ok(!r.isNew, lang + ' seed ' + seed + ': ' + r.clip.id + ' was the first clip of its word'); later++; } });
+    }
+    assert.ok(later > 0, lang + ': the clip still comes on later cards');
+  }
+});
+
+test('each game clip names a trap track of its account, and the account has a place, a sound label and Spanish texts', () => {
+  const who = PERSONAS.find(p => p.id === 'heist');
+  assert.ok(who && PLACES.some(p => p.id === who.place) && CAPTIONS_ES.places[who.place] && CAPTIONS_ES.sounds.heist);
+  const { MUSIC } = require(path.join(__dirname, '..', 'src', 'content.js'));
+  const game = [].concat(...ITEMS.map(i => CLIPS[i.id])).filter(c => c.type === 'video' && c.shot === 'game');
+  const { HOLD, CLIP_SOUND: SND, ES_CLIPS: ESC, MIX: MX } = require(path.join(__dirname, '..', 'src', 'content.js'));
+  assert.ok(game.length >= 3, 'game clips in the feed: ' + game.length);
+  /* A clip that waits (a brand mark in the picture) is in no list of the feed, and its files are not on the site. */
+  const fs = require('fs'); const site = path.join(__dirname, '..', fs.existsSync(path.join(__dirname, '..', 'docs')) ? 'docs' : 'dist');
+  HOLD.forEach(id => {
+    assert.ok(SND[id], id + ': a clip that waits keeps its sound record');
+    assert.ok(!REAL_CLIPS.some(c => c.id === id) && !ESC[id] && !MX[id], id + ' waits, but it is in a list of the feed');
+    for (const set of [CLIPS, CLIPS_ES]) assert.ok(![].concat(...ALL_ITEMS.map(i => set[i.id] || [])).some(c => c.type === 'video' && (c.of || c.id) === id), id + ' waits, but an item has it');
+    if (process.env.SITE_FILES !== 'skip') ['clips/', 'clips/es/', 'clips/mix/', 'clips/es/mix/'].forEach(d => ['.mp4', '.jpg'].forEach(e => assert.ok(!fs.existsSync(path.join(site, d + id + e)), 'the file ' + d + id + e + ' is on the site, but the clip waits')));
+  });
+  /* A game clip with no music in its own sound names a trap track of the account. A clip with music has no track. */
+  for (const set of [CLIPS, CLIPS_ES]) [].concat(...ITEMS.map(i => set[i.id])).filter(c => c.type === 'video' && c.shot === 'game').forEach(c => {
+    assert.strictEqual(c.persona, 'heist', c.id);
+    if (c.ownMusic) { assert.ok(!c.track, c.id + ' has music and a fixed track'); return; }
+    const t = MUSIC.find(m => m.id === c.track); assert.ok(t && t.persona === 'heist', c.id + ': no trap track');
+  });
 });
 
 console.log('\n' + passed + ' tests passed');

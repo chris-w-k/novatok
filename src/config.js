@@ -67,7 +67,11 @@ var CONFIG = {
     newAfter: 2,                // and it comes first after N cards with no new item
     firstTaskMin: 2,            // no question on an item in the first N cards after its first card
     firstTaskMax: 8,            // the first question comes N cards after the first card at the latest
-    watchAgainShare: 0.15       // the share of due reviews that are watch-only cards (only for a word that has a second clip)
+    watchAgainShare: 0.15,      // the share of due reviews that are watch-only cards (only for a word that has a second clip)
+    /* The clips adapt to the user. A word can have many clips: a user gets as many different clips as the user needs cards,
+       and no clip must come. A user who needs support gets a clip that the user knows. */
+    retrySameClip: true,        // after a wrong answer, the second try uses the clip of the card that went wrong
+    patternKnownClip: true      // the first card of a pattern sentence: a video from the word stage, if the user had a wrong answer or used the help on the word
   },
   /* A round is one unit: its words, then its pattern sentences. When the
      user completes a round, the page shows a celebration: confetti, a short

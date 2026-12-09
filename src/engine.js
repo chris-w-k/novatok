@@ -78,7 +78,7 @@
       return { v: 1, card: 0, session: 0, day: null, lastActive: 0, bandOpen: 1, stage: null, sinceNew: 99, streak: 0, wrongRun: 0, easy: false, easyRight: 0,
                window: [], fast: { n: 0, ok: true, done: false }, items: {},
                score: 0, best: 0, combo: 0, shield: 0, doubleLeft: 0, awards: 0,
-               ss: null, life: { cards: 0, answers: 0, right: 0 }, ru: null, fin: false };
+               ss: null, life: { cards: 0, answers: 0, right: 0 }, ru: null, fin: false, vids: null };
     }
 
     function restore(saved) {
@@ -94,6 +94,18 @@
            must not make the word disappear. */
         if (p.s >= S.SEEN && p.due == null) p.due = s.card;
       });
+      /* The videos that the user saw. A word and its pattern sentence use the
+         same videos, so the list is for all items. (Progress that an earlier
+         version saved has no list: it comes from the clips of each item.) */
+      if (!s.vids) {
+        s.vids = {};
+        items.forEach(function (i) {
+          (s.items[i.id].cs || []).forEach(function (id) {
+            var c = (clips[i.id] || []).filter(function (x) { return x.id === id; })[0];
+            s.vids[c ? videoOf(c) : id] = 1;
+          });
+        });
+      }
       if (s.stage == null || stages.indexOf(s.stage) < 0) s.stage = stages[0];
       if (U && !s.ru) s.ru = newRound(unitOf(s.stage));
       return s;
@@ -264,13 +276,30 @@
        there. An item that has no other clip is an exception: its clip comes. */
     function shown(i) {
       var all = clips[i.id] || [];
+      /* A story has parts in the clips of different words (clip.after: the
+         video of the part before). A part can come only when the user saw
+         the part before it: the parts come in sequence, or not at all. */
+      var open = all.filter(storyOpen);
+      if (open.length) all = open;
+      /* A clip that starts with a wrong form of the word ("say it right")
+         is not the first clip of a new word: the first thing that the user
+         hears is the right word. */
+      if (P(i.id).s === S.NEW) {
+        var first = all.filter(function (c) { return !c.notFirst; });
+        if (first.length) all = first;
+      }
       if (!cfg.mixFrames) return all;
       var ok = all.filter(function (c) { return !c.late || (U ? (st.free || st.stage >= c.late) : !cfg.randomOrder); });
       return ok.length ? ok : all;
     }
+    function storyOpen(c) { return !c.after || !!(st.vids && st.vids[c.after]); }
     /* A clip of this item that the user has not seen, and that can play now. */
     function sawClip(p, c) { return (p.cs || []).indexOf(c.id) >= 0; }
-    function hasUnseenClip(i) { var p = P(i.id); return shown(i).some(function (c) { return !sawClip(p, c) && (c.type !== 'video' || inMemory(c)); }); }
+    /* The video of a clip. The clip of a pattern sentence uses the video of a clip of its word (clip.of). */
+    function videoOf(c) { return c.of || c.id; }
+    /* The user saw this video, on a card of this item or of the item that shares the video (the word, or its sentence). */
+    function sawVideo(p, c) { return sawClip(p, c) || !!(st.vids && st.vids[videoOf(c)]); }
+    function hasUnseenClip(i) { var p = P(i.id); return shown(i).some(function (c) { return !sawVideo(p, c) && (c.type !== 'video' || inMemory(c)); }); }
     function hasOtherClip(i) { var p = P(i.id); return shown(i).some(function (c) { return c.id !== p.clip && (c.type !== 'video' || inMemory(c)); }); }
     /* The items that can show a creator and a place that were not on the card before. */
     function faceFirst(list, prev) {
@@ -557,7 +586,7 @@
          question on a new item can be in the plan with its first card.) */
       var planned = queue.filter(function (q) { return q.itemId === item.id && q.clip; }).map(function (q) { return q.clip.id; });
       var lastClip = planned.length ? planned[planned.length - 1] : p.clip;
-      function saw(c) { return sawClip(p, c) || planned.indexOf(c.id) >= 0; }
+      function saw(c) { return sawVideo(p, c) || planned.indexOf(c.id) >= 0; }
       function differs(c) { return !prev || !prev.clip || (c.persona !== prev.clip.persona && c.place !== prev.clip.place); }
       /* A word that has real clips uses them, and not its placeholders. The
          placeholders come back only if the real clip would put the same
@@ -579,8 +608,45 @@
       if (lead.length && p.s === S.NEW && !planned.length) {
         var leadOk = lead.filter(differs);
         if (leadOk.length) return pickOne(leadOk);
-        if (lead.length === loaded.length) return pickOne(lead);
+        /* All the real clips of the word are lead clips, and each one would
+           put the same creator on two cards in sequence. With placeholders
+           on, a placeholder with a different creator comes (the loop below).
+           The live feed has no placeholders: the lead clip comes. */
+        if (lead.length === loaded.length && !all.some(function (c) { return c.type !== 'video' && differs(c); })) return pickOne(lead);
       }
+      /* THE CLIP ADAPTS TO THE USER. A word can have many clips, and a user
+         does not get all of them. How many different clips a user gets comes
+         from the number of cards that the user needs: few for a user who
+         answers correctly, more for a user who needs more practice. There is
+         no rule that each clip must come, and no rule that a clip must come
+         again in a later stage or in a different task.
+         A user who needs support gets a clip that the user knows:
+         - After a wrong answer, the second try uses the clip of the card
+           that went wrong: the same scene and the same voice. */
+      if (U && U.retrySameClip !== false && p.retry && p.clip && !planned.length) {
+        var again = (loaded.length ? loaded : all).filter(function (c) { return c.id === p.clip; });
+        if (again.length) return again[0];
+      }
+      /* - The first card of a pattern sentence, when the user had a wrong
+           answer or used the help on its word: a video from the word stage.
+           The scene is known, so only the frame is new. A user with no wrong
+           answer on the word gets a video that the user did not see. */
+      var wordOf = item.base ? byId[item.base] : null;
+      if (U && U.patternKnownClip !== false && wordOf && p.s === S.NEW && !planned.length) {
+        var wp = P(wordOf.id);
+        if ((wp.wrong || 0) + (wp.help || 0) > 0) {
+          var known = (loaded.length ? loaded : videos).filter(function (c) { return !!st.vids[videoOf(c)]; });
+          var knownOk = known.filter(differs);
+          if (knownOk.length) return pickOne(knownOk);
+          if (known.length) return pickOne(known);
+        }
+      }
+      /* A story goes on: the user saw a part of a story, so the next part
+         comes before the other clips that the user did not see. (shown()
+         gives the next part only after the part before it.) Not when its
+         creator was on the card before. */
+      var nextPart = (loaded.length ? loaded : videos).filter(function (c) { return c.after && !saw(c) && differs(c); });
+      if (nextPart.length) return pickOne(nextPart);
       for (var k = 0; k < pools.length; k++) {
         /* A clip that the user has not seen comes before a clip that the user saw. */
         var novel = pools[k].filter(function (c) { return !saw(c) && differs(c); });
@@ -702,6 +768,7 @@
       p.last = card.index; p.seen += 1; p.clip = card.clip.id;
       if (!p.cs) p.cs = [];
       if (p.cs.indexOf(card.clip.id) < 0) p.cs.push(card.clip.id);
+      st.vids[videoOf(card.clip)] = (st.vids[videoOf(card.clip)] || 0) + 1;
       if (st.ru) st.ru.cards += 1;
       if (card.kind === 'exposure' && p.s === S.NEW) {
         card.again = false;
