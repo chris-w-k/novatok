@@ -1383,7 +1383,9 @@ var REAL_CLIPS = [
      the first clip of their word.
      Not in the Spanish feed (ES_CLIPS): pen-p3 (two speech models hear the
      chant as "bali", not "boli") and bag-p3 (the narrator does not say the
-     word). */
+     word). 
+     (bag-p3 was made again on 9 December: the narrator says the word now,
+     and the clip is in the Spanish feed.) */
   { id: 'dog-p4',        src: 'clips/dog-p4.mp4',        poster: 'clips/dog-p4.jpg',        seconds: 6.1, format: 'scene',   hook: 'he found him',
     line: 'This is my dog.', caption: 'he found him', tags: ['dog', 'park', 'lost'] },
   { id: 'dog-p5',        src: 'clips/dog-p5.mp4',        poster: 'clips/dog-p5.jpg',        seconds: 6.1, format: 'anime',   hook: 'the storm dog',
@@ -1427,13 +1429,16 @@ var REAL_CLIPS = [
      Repaired before the encode (tools/encode_batch13.py): the English shoe-p4 (1 s is cut out: a second shoe
      appeared on the floor), the Spanish key-p5 (zoom to 80%: a second key appeared on the table), the English
      pen-p4 (the name "LEO" was in the picture).
-     Not in the feed: book-p6 (he pulls the red book out of the stack, and a red book is still in the stack). */
+     book-p6 is the third version: in the first two he pulled a red book out of the tower, and a red book was
+     still in the tower. Now he puts the one red book on the top. */
   { id: 'key-p5',        src: 'clips/key-p5.mp4',        poster: 'clips/key-p5.jpg',        seconds: 7.1, format: 'challenge', hook: 'say it right',
     line: 'Key. Key!', pop: true, notFirst: true, caption: 'say it right', tags: ['key', 'challenge', 'kitchen'] },
   { id: 'dog-p6',        src: 'clips/dog-p6.mp4',        poster: 'clips/dog-p6.jpg',        seconds: 6.1, format: 'throwback', hook: 'day one',
     line: 'This is my dog!', caption: 'day one', tags: ['dog', 'throwback', 'puppy'] },
   { id: 'pen-p5',        src: 'clips/pen-p5.mp4',        poster: 'clips/pen-p5.jpg',        seconds: 7.1, format: 'calm',    hook: 'everything is fine',         mood: 'bored', spot: false,
     line: 'Do you have a pen?', caption: 'everything is fine', tags: ['pen', 'office', 'calm'] },
+  { id: 'book-p6',       src: 'clips/book-p6.mp4',       poster: 'clips/book-p6.jpg',       seconds: 6.1, format: 'challenge', hook: 'do not try this with your homework', mood: 'proud', spot: false,
+    line: 'This is my book.', caption: 'do not try this with your homework', tags: ['book', 'challenge', 'tower'] },
   { id: 'key-p4',        src: 'clips/key-p4.mp4',        poster: 'clips/key-p4.jpg',        seconds: 7.1, format: 'story',   hook: 'night school: part 1',       mood: 'nervous', spot: false,
     line: 'Do you have a key?', caption: 'night school: part 1', tags: ['key', 'anime', 'story'] },
   { id: 'bag-p4',        src: 'clips/bag-p4.mp4',        poster: 'clips/bag-p4.jpg',        seconds: 7.1, format: 'story',   hook: 'night school: part 2',       mood: 'nervous', spot: false, after: 'key-p4',
@@ -1452,10 +1457,12 @@ var REAL_CLIPS = [
     line: 'I can run!', caption: 'the bus did not wait', tags: ['run', 'bus', 'city'] },
   { id: 'twotickets-p3', src: 'clips/twotickets-p3.mp4', poster: 'clips/twotickets-p3.jpg', seconds: 6.1, format: 'scene',   hook: 'just in time',
     line: 'Two tickets!', caption: 'just in time', tags: ['tickets', 'cinema', 'lucky'] },
-  /* batch 14 (9 December): the game type, account @pixel.heist. Seven clips for the first three rounds: three are
-     in the feed, four wait (HOLD, below this list). Each clip
-     names its trap track ("track"). A clip with music in its own sound gets no track: the English apple-p5,
-     book-p7 and bag-p5 (their Spanish clips have no music, so the track name is in ES_CLIPS). In apple-p5 there
+  /* batch 14 (9 December): the game type, account @pixel.heist. Seven clips for the first three rounds. Each clip
+     names its trap track ("track"). A clip with music in its own sound gets no track: the English apple-p5
+     and book-p7 (their Spanish clips have no music, so the track name is in ES_CLIPS), and the Spanish bag-p5.
+     dog-p7, book-p7, bag-p5 and water-p4 are the second clips (see HOLD, below this list). water-p4 has no mixed
+     version: "Look! Water!" is very fast and the car is loud, and the speech model did not hear the mixed line.
+     So the clip waits for the pattern stage of its unit. In apple-p5 there
      is no banana: the apple must be the only fruit. */
   { id: 'dog-p7',        src: 'clips/dog-p7.mp4',        poster: 'clips/dog-p7.jpg',        seconds: 7.1, format: 'game',    hook: 'nobody touches the dog',     track: 'heist-trap',
     line: 'This is my dog.', caption: 'nobody touches the dog', tags: ['dog', 'game', 'banana'] },
@@ -1467,23 +1474,21 @@ var REAL_CLIPS = [
     line: 'Do you have a pen?', caption: 'the bank job', tags: ['pen', 'game', 'bank'] },
   { id: 'key-p6',        src: 'clips/key-p6.mp4',        poster: 'clips/key-p6.jpg',        seconds: 7.1, format: 'game',    hook: 'the getaway',                track: 'heist-trap',
     line: 'Do you have a key?', caption: 'the getaway', tags: ['key', 'game', 'car'] },
-  { id: 'bag-p5',        src: 'clips/bag-p5.mp4',        poster: 'clips/bag-p5.jpg',        seconds: 7.1, format: 'game',    hook: 'the vault',
+  { id: 'bag-p5',        src: 'clips/bag-p5.mp4',        poster: 'clips/bag-p5.jpg',        seconds: 7.1, format: 'game',    hook: 'the vault',                  track: 'heist-trap-sunset',
     line: 'Do you have a bag?', caption: 'the vault', tags: ['bag', 'game', 'gold'] },
   { id: 'water-p4',      src: 'clips/water-p4.mp4',      poster: 'clips/water-p4.jpg',      seconds: 7.1, format: 'game',    hook: 'end of the road',            track: 'heist-trap',
     line: 'Look! Water!', caption: 'end of the road', tags: ['water', 'game', 'chase'] }
 ];
 /* CLIPS THAT WAIT
-   These clips are complete (files, sound records, Spanish clips, mixed versions), but they are not in the feed
-   and their files are not on the site. The video model put real brand marks on things in the picture, and a
-   viewer can read them:
-     dog-p7    the logo of a sports brand on the yellow tracksuit (Spanish clip, last 2.5 s, behind Vinnie)
-     book-p7   the same logo, in the first 2.4 s of the two clips (in the Spanish clip the shot is close)
-     bag-p5    the same logo with the name of the brand (English clip, the last shot)
-     water-p4  the badge of a car maker on the pink car (the two clips), and the logo on the tracksuit
-   (The first dance-p3 was made again for the same reason.) To put a clip in the feed, take its id out of this
-   list and copy its files to the site. In apple-p5 the mark on the tracksuit is very small (about 13 pixels
-   wide in the source). In the English key-p6 the first shot is zoomed: a mark was on the shoes. */
-var HOLD = ['dog-p7', 'book-p7', 'bag-p5', 'water-p4'];
+   HOLD lists clips that are complete (files, sound records, Spanish clips, mixed versions) but not in the feed:
+   their files are not on the site. To put a clip in the feed, take its id out of the list and copy its files.
+   The list is empty now. On 9 December four game clips were in it: the video model put the logo of a sports
+   brand on the yellow tracksuit and the badge of a car maker on the pink car. (The first dance-p3 was made again
+   for the same reason.) Chris made the four clips again with a "NO BRANDS" line in the prompt. The new clips have
+   no logo on the tracksuit. The pink car of water-p4 had the badge again: it is painted over in each frame
+   (tools/badge_out.py, tools/badge_out3.py). In apple-p5 the mark on the tracksuit is very small (about 13
+   pixels wide in the source). In the English key-p6 the first shot is zoomed: a mark was on the shoes. */
+var HOLD = [];
 REAL_CLIPS = REAL_CLIPS.filter(function (c) { return HOLD.indexOf(c.id) < 0; });
 
 /* THE SOUND OF EACH CLIP, MEASURED
@@ -1588,13 +1593,14 @@ var CLIP_SOUND = {
   'sad-p2':        { say: [5.05, 5.75], music: false },
   'run-p3':        { say: [3.15, 3.9], music: false },
   'twotickets-p3': { say: [3.5, 4.3], music: false },
-  'dog-p7':        { say: [2.9, 4.05], music: false },
+  'dog-p7':        { say: [3.47, 4.6], music: false },
   'apple-p5':      { say: [4.0, 4.8], music: true },
-  'book-p7':       { say: [4.9, 6.0], music: true },
+  'book-p7':       { say: [3.9, 5.6], music: true },      // a slow line with a pause: "This is", 0.45 s, "my book". Music before the line (0.57)
   'pen-p6':        { say: [3.75, 4.7], music: false },
   'key-p6':        { say: [3.7, 4.45], music: false },
-  'bag-p5':        { say: [3.6, 4.6], music: true },
-  'water-p4':      { say: [3.4, 5.2], music: false },
+  'bag-p5':        { say: [3.82, 5.0], music: false },
+  'water-p4':      { say: [4.4, 4.95], music: false },
+  'book-p6':       { say: [2.47, 3.3], music: false },
   'sandwich-p3':  { say: [0.1, 0.7], music: true }    // the chants are at 0.1, 1.6 and 3.4 s, and the last word is at 6.3 s. The video has a drum beat in time with the steps (music score 0.92 in the file of the model).
 };
 
@@ -1784,7 +1790,8 @@ var CAPTIONS_ES = {
     'pen-p6':        ['el golpe del banco', ['boli', 'juego', 'banco']],
     'key-p6':        ['la huida', ['llave', 'juego', 'coche']],
     'bag-p5':        ['la cámara acorazada', ['bolsa', 'juego', 'oro']],
-    'water-p4':      ['fin del camino', ['agua', 'juego', 'persecución']]
+    'water-p4':      ['fin del camino', ['agua', 'juego', 'persecución']],
+    'book-p6':       ['no lo intentes con tus deberes', ['libro', 'reto', 'torre']]
   },
   /* For each place: its hashtag, and its captions (a card with a question shows the caption of the place). */
   places: {
@@ -1911,7 +1918,7 @@ var ES_CLIPS = {
   /* batch 12 (8 December): 13 of the 15 clips. Not here: pen-p3 (the chant
      sounds like "bali": two speech models and the first vowel say so) and
      bag-p3 (no narrator in the sound). In apple-p2 she says "Esta es", then
-     a pause of 0.7 s, then "mi manzana". */
+     a pause of 0.7 s, then "mi manzana". (bag-p3: see the end of this list.) */
   'dog-p4':        { line: 'Este es mi perro.', seconds: 6.1, say: [2.95, 3.75], music: false },
   'dog-p5':        { line: '¡Este es mi perro!', seconds: 6.1, say: [3.0, 4.6], music: true },
   'apple-p2':      { line: 'Esta es mi manzana.', seconds: 6.1, say: [3.4, 5.3], music: true },    // no music in the clip. The line is quick and quiet, so the feed puts no track on top
@@ -1924,10 +1931,9 @@ var ES_CLIPS = {
   'key-p3':        { line: '¡Llave!', seconds: 8.1, say: [3.15, 4.0], music: false },
   'bag-p1':        { line: '¿Tienes una bolsa?', seconds: 6.1, say: [2.45, 3.25], music: false },
   'bag-p2':        { line: '¿Tienes una bolsa?', seconds: 4.1, say: [2.75, 3.55], music: false },
-  /* batch 13 and 14 (9 December): 19 of the 20 clips (not book-p6). In key-p4 one of the two speech models writes the
-     word as "jabe": the first sound of "llave" is hard. In the game clips Vinnie says the sentence with a pause:
-     "Este es mi", 1 s, "perro" (dog-p7) and "Esta es", 0.45 s, "mi manzana" (apple-p5). water-p4: a part of the
-     clip has a music score of 0.81 (the chase), so the feed puts no track on top. */
+  /* batch 13 and 14 (9 December). In key-p4 one of the two speech models writes the word as "jabe": the first
+     sound of "llave" is hard. In apple-p5 Vinnie says the sentence with a pause: "Esta es", 0.45 s, "mi manzana".
+     bag-p5: a part of the clip has a music score of 0.78, so the feed puts no track on top. */
   'key-p5':        { line: 'Llave. ¡Llave!', seconds: 7.1, say: [4.25, 6.0], music: false },   // "¿Lave?" at 2.3 s is the wrong word
   'dog-p6':        { line: '¡Este es mi perro!', seconds: 6.1, say: [3.6, 4.7], music: false },
   'pen-p5':        { line: '¿Tienes un boli?', seconds: 7.1, say: [5.45, 6.25], music: false },
@@ -1940,13 +1946,17 @@ var ES_CLIPS = {
   'sad-p2':        { line: 'Estoy triste.', seconds: 6.1, say: [4.3, 5.25], music: false },
   'run-p3':        { line: '¡Puedo correr!', seconds: 6.1, say: [2.75, 3.45], music: false },
   'twotickets-p3': { line: '¡Dos entradas!', seconds: 6.1, say: [2.3, 3.3], music: false },
-  'dog-p7':        { line: 'Este es mi perro.', seconds: 7.1, say: [3.3, 5.8], music: false },
+  'dog-p7':        { line: 'Este es mi perro.', seconds: 7.1, say: [3.75, 5.0], music: false },
   'apple-p5':      { line: 'Esta es mi manzana.', seconds: 7.1, say: [4.45, 6.2], music: false, track: 'heist-trap-sunset' },
-  'book-p7':       { line: 'Este es mi libro.', seconds: 7.1, say: [4.6, 5.9], music: false, track: 'heist-trap' },
+  'book-p7':       { line: 'Este es mi libro.', seconds: 7.1, say: [3.64, 5.05], music: false, track: 'heist-trap' },
   'pen-p6':        { line: '¿Tienes un boli?', seconds: 7.1, say: [3.75, 4.9], music: false },
   'key-p6':        { line: '¿Tienes una llave?', seconds: 7.1, say: [2.65, 3.45], music: false },
-  'bag-p5':        { line: '¿Tienes una bolsa?', seconds: 7.1, say: [3.65, 4.8], music: false, track: 'heist-trap-sunset' },
-  'water-p4':      { line: '¡Mira! ¡Agua!', seconds: 7.1, say: [4.25, 5.95], music: true, track: null }
+  'bag-p5':        { line: '¿Tienes una bolsa?', seconds: 7.1, say: [3.91, 5.15], music: true, track: null },
+  'water-p4':      { line: '¡Mira! ¡Agua!', seconds: 7.1, say: [4.33, 5.1], music: false },
+  'book-p6':       { line: 'Este es mi libro.', seconds: 6.1, say: [2.27, 3.15], music: false },
+  /* batch 12, made again on 9 December: the narrator says the word now. (pen-p3 was made again too: the chant
+     still sounds like "bali", so it is not here.) */
+  'bag-p3':        { line: 'Bolsa.', seconds: 6.1, say: [5.25, 5.85], music: true }
 };
 HOLD.forEach(function (id) { delete ES_CLIPS[id]; });
 var CLIP_SOUND_ES = {};
@@ -1973,9 +1983,8 @@ var LINE_FIX = {
   'hotdog-p1': { en: 'This is my hot dog.', es: 'Perrito caliente. Este es mi perrito caliente.' },
   'sad-p1':    { en: "I'm sad.",            es: 'Triste.' },
   'sorry-p1':  { en: 'Sorry!',              es: '¡Lo siento! ¡Lo siento!' },
-  /* These two English clips have no Spanish clip in the feed (see ES_CLIPS). */
-  'pen-p3':    { es: '¡Boli!' },
-  'bag-p3':    { es: 'Bolsa.' }
+  /* This English clip has no Spanish clip in the feed (see ES_CLIPS). */
+  'pen-p3':    { es: '¡Boli!' }
 };
 ITEMS.forEach(function (i) {
   var en = CLIPS[i.id] || [], es = CLIPS_ES[i.id] || [];
@@ -2019,11 +2028,12 @@ var UNITS = [
   { words: ['dog', 'apple', 'book'], label: { en: 'This is my …', es: 'Este / Esta es mi …' }, patterns: [
     { word: 'dog',      clip: 'dog-p1',      en: ['This is my dog.', 'This is my', [2.4, 3.2]],      es: ['Este es mi perro.', 'Este es mi', [2.5, 3.6]],
       more: [{ clip: 'dog-p4', en: [2.55, 4.6], es: [2.95, 3.75] }, { clip: 'dog-p5', en: [2.85, 4.9], es: [3.0, 4.6] },
-             { clip: 'dog-p6', en: [3.55, 4.4], es: [3.6, 4.7] }, { clip: 'dog-p7', en: [2.9, 4.05], es: [3.3, 5.8] }] },
+             { clip: 'dog-p6', en: [3.55, 4.4], es: [3.6, 4.7] }, { clip: 'dog-p7', en: [3.47, 4.6], es: [3.75, 5.0] }] },
     { word: 'apple',    clip: 'apple-p1',    en: ['This is my apple.', 'This is my', [2.1, 3.1]],    es: ['Esta es mi manzana.', 'Esta es mi', [2.5, 3.6]],
       more: [{ clip: 'apple-p2', en: [3.3, 4.2], es: [3.4, 5.3] }, { clip: 'apple-p4', en: [3.45, 4.45], es: [3.3, 4.8] }, { clip: 'apple-p5', en: [4.0, 4.8], es: [4.45, 6.2] }] },
     { word: 'book',     clip: 'book-p1',     en: ['This is my book.', 'This is my', [1.8, 2.5]],     es: ['Este es mi libro.', 'Este es mi', [3.0, 3.7]],
-      more: [{ clip: 'book-p5', en: [3.55, 4.6], es: [3.45, 4.15] }, { clip: 'book-p7', en: [4.9, 6.0], es: [4.6, 5.9] }] }
+      more: [{ clip: 'book-p5', en: [3.55, 4.6], es: [3.45, 4.15] }, { clip: 'book-p6', en: [2.47, 3.3], es: [2.27, 3.15] },
+             { clip: 'book-p7', en: [3.9, 5.6], es: [3.64, 5.05] }] }
   ] },
   /* Unit 2 was a second "This is my ..." unit (popcorn, phone, sandwich):
      two units with the same frame in sequence were dull. Now unit 2 has a
@@ -2039,11 +2049,11 @@ var UNITS = [
     { word: 'key',      clip: 'key-p1',      en: ['Do you have a key?', 'Do you have a', [1.65, 2.25]], es: ['¿Tienes una llave?', '¿Tienes una', [1.55, 2.3]],
       more: [{ clip: 'key-p2', en: [2.6, 3.9], es: [2.2, 3.15] }, { clip: 'key-p4', en: [3.42, 4.3], es: [3.5, 4.3] }, { clip: 'key-p6', en: [3.7, 4.45], es: [2.65, 3.45] }] },
     { word: 'bag',      clip: 'bag-p1',      en: ['Do you have a bag?', 'Do you have a', [2.35, 3.1]], es: ['¿Tienes una bolsa?', '¿Tienes una', [2.45, 3.25]],
-      more: [{ clip: 'bag-p2', en: [1.75, 2.45], es: [2.75, 3.55] }, { clip: 'bag-p4', en: [2.2, 3.2], es: [2.5, 3.45] }, { clip: 'bag-p5', en: [3.6, 4.6], es: [3.65, 4.8] }] }
+      more: [{ clip: 'bag-p2', en: [1.75, 2.45], es: [2.75, 3.55] }, { clip: 'bag-p4', en: [2.2, 3.2], es: [2.5, 3.45] }, { clip: 'bag-p5', en: [3.82, 5.0], es: [3.91, 5.15] }] }
   ] },
   { words: ['water', 'scarf', 'shoe'], label: { en: 'Look! A …', es: '¡Mira! ¡Un …' }, patterns: [
     { word: 'water',    clip: 'water-p2',    en: ['Look! Water!', 'Look!', [0.1, 1.9]],              es: ['¡Mira! ¡Agua!', '¡Mira!', [2.8, 3.95]],
-      more: [{ clip: 'water-p4', en: [3.4, 5.2], es: [4.25, 5.95] }] },
+      more: [{ clip: 'water-p4', en: [4.4, 4.95], es: [4.33, 5.1] }] },
     { word: 'scarf',    clip: 'scarf-p2',    en: ['Look! A scarf!', 'Look! A', [1.4, 3.0]],          es: ['¡Mira! ¡Una bufanda!', '¡Mira! ¡Una', [1.2, 2.6]],
       more: [{ clip: 'scarf-p1', en: [2.85, 4.4], es: [3.1, 4.55] }] },
     { word: 'shoe',     clip: 'shoe-p2',     en: ['Look! A shoe!', 'Look! A', [2.2, 3.1]],           es: ['¡Mira! ¡Un zapato!', '¡Mira! ¡Un', [1.5, 3.3]],
@@ -2143,6 +2153,7 @@ var MIX = {
   'dog-p6':      { en: '¡Este es mi dog!',                es: 'This is my perro!' },
   'dog-p7':      { en: 'Este es mi dog.',                 es: 'This is my perro.' },
   'apple-p5':    { en: 'Esta es mi apple.',               es: 'This is my manzana.' },
+  'book-p6':     { en: 'Este es mi book.',                es: 'This is my libro.' },
   'book-p7':     { en: 'Este es mi book.',                es: 'This is my libro.' },
   'pen-p4':      { en: '¿Tienes un pen?',                 es: 'Do you have a boli?' },
   'pen-p5':      { en: '¿Tienes un pen?',                 es: 'Do you have a boli?' },
@@ -2153,7 +2164,6 @@ var MIX = {
   'bag-p5':      { en: '¿Tienes una bag?',                es: 'Do you have a bolsa?' },
   'scarf-p1':    { en: '¡Mira! A scarf!',                 es: 'Look! ¡Una bufanda!' },
   'shoe-p4':     { en: '¡Mira! A shoe!',                  es: 'Look! ¡Un zapato!' },
-  'water-p4':    { en: '¡Mira! Water!',                   es: 'Look! ¡Agua!' },
   'happy-p3':    { en: '¡Estoy happy!',                   es: "I'm feliz!" },
   'sad-p2':      { en: 'Estoy sad.',                      es: "I'm triste." },
   'run-p3':      { en: '¡Puedo run!',                     es: 'I can correr!' }

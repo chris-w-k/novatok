@@ -90,7 +90,7 @@ come. Three more rules for special clips (`src/engine.js`):
   (`notFirst`) is not the first clip of a new word.
 - **Clips that wait.** `HOLD` in `src/content.js` lists clips that are
   complete but not in the feed, with the reason. Their files are not in
-  `docs/`.
+  `docs/`. The list is empty now.
 
 ## Limits
 
