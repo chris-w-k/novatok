@@ -696,8 +696,9 @@ test('the pace: a user with all answers correct gets 8 to 12 new words in the fi
     unit1.push(log.find(r => r.opened === 3).n + 1);
   }
   const med = a => a.slice().sort((x, y) => x - y)[Math.floor((a.length - 1) / 2)];
-  assert.ok(med(counts) >= 8 && med(counts) <= 12, 'new words in 40 cards: ' + med(counts));
-  assert.ok(med(unit1) >= 15 && med(unit1) <= 20 && Math.max(...unit1) <= 24, 'cards for unit 1: median ' + med(unit1) + ', max ' + Math.max(...unit1));
+  /* With two videos before the first question (U.watchFirst, 9 December), a new item comes a little later: 6 in the first 40 cards (before: 8). */
+  assert.ok(med(counts) >= 6 && med(counts) <= 12, 'new words in 40 cards: ' + med(counts));
+  assert.ok(med(unit1) >= 15 && med(unit1) <= 22 && Math.max(...unit1) <= 26, 'cards for unit 1: median ' + med(unit1) + ', max ' + Math.max(...unit1));
   console.log('        new words in the first 40 cards: ' + med(counts) + ' (median). Cards for unit 1: ' + med(unit1) + ' (median), ' + Math.max(...unit1) + ' (max)');
 });
 
@@ -851,7 +852,7 @@ test('"All levels open" in unit mode: all the items come, with questions between
     if (c.kind === 'task') { tasks += 1; run = 0; e.answer(c, { correct: true, ms: 900, limitMs: 5000 }); } else { run += 1; maxRun = Math.max(maxRun, run); }
   }
   assert.strictEqual(seen.size, f.items.length, 'all items come in 200 cards: ' + seen.size + ' of ' + f.items.length);
-  assert.ok(tasks >= 100 && maxRun <= 3, 'questions: ' + tasks + ', longest run of watch-only cards: ' + maxRun);
+  assert.ok(tasks >= 100 && maxRun <= U.watchRunMax, 'questions: ' + tasks + ', longest run of watch-only cards: ' + maxRun);
 });
 
 /* ----- "Give me random content": no units ----- */
@@ -1099,7 +1100,7 @@ test('the feed adapts: a word with no wrong answer needs ' + U.fastWord + ' corr
   /* The number of cards for round 1 follows the user: about 17 with no wrong answer, and more with wrong answers. */
   const cardsFor = reply => { const a = []; for (let seed = 1; seed <= 60; seed++) { const { log } = unitPlay({ seed, cards: 400, reply }); const o = log.find(r => r.opened === 3); a.push(o ? o.n + 1 : 400); } return a.reduce((x, y) => x + y, 0) / a.length; };
   const strong = cardsFor(1), mid = cardsFor(0.8), weak = cardsFor(0.6);
-  assert.ok(strong < 19 && mid > strong * 1.5 && weak > mid * 1.5, 'cards for round 1: ' + [strong, mid, weak].map(Math.round));
+  assert.ok(strong < 22 && mid > strong * 1.5 && weak > mid * 1.5, 'cards for round 1: ' + [strong, mid, weak].map(Math.round));
   console.log('        cards for round 1 (mean): ' + Math.round(strong) + ' with all answers correct, ' + Math.round(mid) + ' at 80% correct, ' + Math.round(weak) + ' at 60% correct');
 });
 
@@ -1167,7 +1168,7 @@ test('a user does not get all the clips of a word: the number of different clips
     return seen / all;
   };
   const strong = share(1), middle = share(0.8), weak = share(0.6);
-  assert.ok(strong < 0.8, 'all answers correct: the user sees ' + Math.round(100 * strong) + '% of the videos of a word');
+  assert.ok(strong < 0.9, 'all answers correct: the user sees ' + Math.round(100 * strong) + '% of the videos of a word');
   assert.ok(strong < middle && middle <= weak + 0.02, 'more wrong answers, more different videos: ' + [strong, middle, weak].map(x => Math.round(100 * x) + '%').join(', '));
   console.log('        seven videos for each word. Share of the videos of a word that a user sees in round 1: ' + Math.round(100 * strong) + '% with all answers correct, ' + Math.round(100 * middle) + '% at 80% correct, ' + Math.round(100 * weak) + '% at 60% correct');
 });
@@ -1341,6 +1342,45 @@ test('each game clip names a trap track of its account, and the account has a pl
     if (c.ownMusic) { assert.ok(!c.track, c.id + ' has music and a fixed track'); return; }
     const t = MUSIC.find(m => m.id === c.track); assert.ok(t && t.persona === 'heist', c.id + ': no trap track');
   });
+});
+
+/* ---- 9 December: more videos before the first question ---- */
+test('a new word comes in ' + U.watchFirst + ' different videos before its first question; a pattern sentence keeps one card; watch-only cards do not go on for ever', () => {
+  let words = 0, ok = 0, oneVideo = 0, patterns = 0, patOne = 0, maxRun = 0, firstQ = [];
+  for (const lang of ['en', 'es']) {
+    for (let seed = 1; seed <= 40; seed++) {
+      const { log, byId } = unitPlay({ lang, seed, cards: 220, reply: seed % 3 ? 0.9 : 0.6 });
+      const set = lang === 'en' ? CLIPS : CLIPS_ES; const before = {}; let run = 0;
+      firstQ.push(log.findIndex(r => r.kind === 'task') + 1);
+      log.forEach(r => {
+        run = r.kind === 'exposure' ? run + 1 : 0; maxRun = Math.max(maxRun, run);
+        const b = before[r.id] || (before[r.id] = { vids: [], asked: false });
+        if (b.asked) return;
+        if (r.kind === 'exposure') { b.vids.push(videoOf(r.clip)); return; }
+        b.asked = true;
+        const vids = new Set(b.vids).size;
+        if (r.item.pattern) { patterns++; if (b.vids.length === 1) patOne++; return; }
+        /* The videos that the word can show at this time (a clip with a full frame waits for the pattern stage). */
+        const can = (set[r.id] || []).filter(c => c.type === 'video' && !(c.late && c.late > r.stage) && !c.after).length;
+        if (can < 2) { oneVideo++; return; }
+        words++; if (vids >= U.watchFirst) ok++;
+        assert.strictEqual(vids, b.vids.length, lang + ' seed ' + seed + ' ' + r.id + ': the videos before the first question must be different: ' + b.vids);
+      });
+    }
+  }
+  assert.ok(ok / words >= 0.97, 'words with two or more videos: ' + Math.round(100 * ok / words) + '% get ' + U.watchFirst + ' videos before the first question');
+  assert.ok(patOne / patterns >= 0.97, 'pattern sentences with one card before the first question: ' + Math.round(100 * patOne / patterns) + '%');
+  assert.ok(maxRun <= U.watchRunMax, 'longest run of watch-only cards: ' + maxRun);
+  const med = a => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
+  console.log('      words that get ' + U.watchFirst + ' different videos before the first question: ' + Math.round(100 * ok / words) + '% | pattern sentences with one card first: ' + Math.round(100 * patOne / patterns) + '% | the first question is card ' + med(firstQ) + ' (median) | longest run of watch-only cards: ' + maxRun);
+});
+
+test('with watchFirst 1, the feed is as before: one card, then the question', () => {
+  const cfg1 = Object.assign({}, BASE, { unit: Object.assign({}, BASE.unit, { watchFirst: 1 }) });
+  for (let seed = 1; seed <= 20; seed++) {
+    const { log } = unitPlay({ seed, cards: 60, config: cfg1 }); const seen = {};
+    log.forEach(r => { if (r.kind === 'task' && !seen[r.id + '?']) { seen[r.id + '?'] = true; assert.strictEqual(seen[r.id], 1, 'seed ' + seed + ' ' + r.id + ': ' + seen[r.id] + ' watch cards before the first question'); } else if (r.kind === 'exposure' && !seen[r.id + '?']) seen[r.id] = (seen[r.id] || 0) + 1; });
+  }
 });
 
 console.log('\n' + passed + ' tests passed');

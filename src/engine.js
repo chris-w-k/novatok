@@ -300,6 +300,21 @@
     /* The user saw this video, on a card of this item or of the item that shares the video (the word, or its sentence). */
     function sawVideo(p, c) { return sawClip(p, c) || !!(st.vids && st.vids[videoOf(c)]); }
     function hasUnseenClip(i) { var p = P(i.id); return shown(i).some(function (c) { return !sawVideo(p, c) && (c.type !== 'video' || inMemory(c)); }); }
+    /* MORE VIDEOS BEFORE THE FIRST QUESTION (U.watchFirst)
+       A new word comes in N different videos before its first question:
+       the first card, then watch-only cards with videos that the user did
+       not see. A word that has fewer videos gets the videos that it has. A
+       pattern sentence keeps one card: the user knows its word. */
+    function watchCards(i) { return (P(i.id).seen || 0) + queue.filter(function (q) { return q.itemId === i.id && q.kind === 'exposure'; }).length; }
+    function needsWatch(i) {
+      if (!U || !(U.watchFirst > 1) || i.pattern) return false;
+      var p = P(i.id);
+      if (p.right + p.wrong > 0 || p.retry || queue.some(function (q) { return q.itemId === i.id && q.kind === 'task'; })) return false;
+      if (watchCards(i) >= U.watchFirst) return false;
+      /* A video that the user did not see, and that is not on a card in the plan. */
+      var planned = queue.filter(function (q) { return q.itemId === i.id && q.clip; }).map(function (q) { return videoOf(q.clip); });
+      return shown(i).some(function (c) { return !sawVideo(p, c) && planned.indexOf(videoOf(c)) < 0 && (c.type !== 'video' || inMemory(c)); });
+    }
     function hasOtherClip(i) { var p = P(i.id); return shown(i).some(function (c) { return c.id !== p.clip && (c.type !== 'video' || inMemory(c)); }); }
     /* The items that can show a creator and a place that were not on the card before. */
     function faceFirst(list, prev) {
@@ -357,12 +372,19 @@
       if (last3.length === 3 && last3.every(function (c) { return c.kind === 'exposure'; })) {
         var ask = open.filter(function (i) { return P(i.id).s >= S.SEEN && !near(i) && i.id !== open1 && !queued[i.id] && (oldOk || !isOld(i)); })
           .sort(function (x, y) { return (isDue(P(y.id), at) ? 1 : 0) - (isDue(P(x.id), at) ? 1 : 0) || (P(x.id).last - P(y.id).last); });
-        if (ask.length) return makeTask(ask[0], prev);
+        /* A new word that waits for its second video gets no question here.
+           But the watch-only cards do not go on for ever: after
+           "watchRunMax" of them, a question comes. */
+        var ready = ask.filter(function (i) { return !needsWatch(i); });
+        var run = 0;
+        for (var r = recent.length - 1; r >= 0 && recent[r].kind === 'exposure'; r--) run += 1;
+        if (ready.length) return makeTask(ready[0], prev);
+        if (ask.length && run >= (U.watchRunMax || 5)) return makeTask(ask[0], prev);
       }
       /* 2. A word must not wait too long for its first question. */
       var late = due.filter(function (i) { var p = P(i.id); return untasked(p) && at - p.intro >= U.firstTaskMax; })
         .sort(function (x, y) { return P(x.id).intro - P(y.id).intro; });
-      if (late.length) return makeTask(late[0], prev);
+      if (late.length) return taskOrWatch(late[0], prev);
       var dueNow = due.filter(function (i) { return !isOld(i); });
       /* A new item whose first card is in the plan, but not on the screen
          yet: its first question can be in the plan too. If not, a new stage
@@ -370,8 +392,13 @@
       queue.forEach(function (c, k) {
         var i = byId[c.itemId];
         if (c.kind !== 'exposure' || c.again || P(i.id).s !== S.NEW || near(i) || open.indexOf(i) < 0) return;
-        var cards = queue.filter(function (q) { return q.itemId === i.id; }).length;
-        if (cards === 1 && at >= st.card + k + U.firstTaskMin) dueNow.push(i);
+        /* With more videos before the first question, the next watch-only
+           card of the item can be in the plan too: the time counts from
+           the last card of the item in the plan. */
+        var mine = queue.filter(function (q) { return q.itemId === i.id; });
+        var lastK = queue.lastIndexOf(mine[mine.length - 1]);
+        var more = needsWatch(i);
+        if ((mine.length === 1 || more) && !mine.some(function (q) { return q.kind === 'task'; }) && at >= st.card + lastK + U.firstTaskMin && dueNow.indexOf(i) < 0) dueNow.push(i);
       });
       var dueOld = oldOk ? due.filter(isOld).sort(function (x, y) { return P(x.id).due - P(y.id).due; }) : [];
       /* 3. The next new item of the unit. It does not wait long: if the
@@ -411,12 +438,12 @@
          there because the item that waits cannot come two times in sequence.
          So it is a watch-only card, not one more question. */
       if (pull.length && understood(pull[0]) && !P(pull[0].id).retry && !twoWatch) return makeExposure(pull[0], prev, true);
-      if (pull.length) return makeTask(pull[0], prev);
+      if (pull.length) return taskOrWatch(pull[0], prev);
       var any = open.filter(function (i) { return P(i.id).s >= S.SEEN && !near(i); })
         .sort(function (x, y) { return P(x.id).last - P(y.id).last; });
       if (!any.length) any = items.filter(function (i) { return P(i.id).s >= S.SEEN && !near(i); })
         .sort(function (x, y) { return P(x.id).last - P(y.id).last; });
-      if (any.length) return makeTask(any[0], prev);
+      if (any.length) return taskOrWatch(any[0], prev);
       var first = items.filter(function (i) { return P(i.id).s === S.NEW; })
         .sort(function (x, y) { return stageOf(x) - stageOf(y); });
       return makeExposure(first[0] || items[0], prev, false);
@@ -433,8 +460,11 @@
 
     /* A card for an item that the user saw before. Most are questions. A
        watch-only card comes only for a word that has a second clip to show. */
+    /* The first question on a new word comes after its watch-only cards (U.watchFirst). */
+    function taskOrWatch(item, prev) { return needsWatch(item) ? makeExposure(item, prev, true, true) : makeTask(item, prev); }
     function unitReview(item, prev) {
       var p = P(item.id);
+      if (needsWatch(item)) return makeExposure(item, prev, true, true);
       /* Not as the third watch-only card in sequence. */
       var tail = trail.concat(queue).slice(-2);
       var twoWatch = tail.length === 2 && tail.every(function (c) { return c.kind === 'exposure'; });
@@ -574,7 +604,8 @@
     }
 
     /* strict: only clips that can start at once (placeholders, and real clips in memory). */
-    function chooseClip(item, prev, strict) {
+    /* unseen: the card is one of the first videos of a new word (U.watchFirst): a video that the user did not see. */
+    function chooseClip(item, prev, strict, unseen) {
       var all = shown(item);
       if (strict) {
         all = all.filter(function (c) { return c.type !== 'video' || inMemory(c); });
@@ -641,6 +672,15 @@
           if (known.length) return pickOne(known);
         }
       }
+      /* One of the first videos of a new word: a video that the user did
+         not see. It comes also if its creator was on the card before (the
+         same video two times before the first question is worse). */
+      if (unseen) {
+        var fresh0 = (loaded.length ? loaded : videos).filter(function (c) { return !saw(c); });
+        var fresh1 = fresh0.filter(differs);
+        if (fresh1.length) return pickOne(fresh1);
+        if (fresh0.length) return pickOne(fresh0);
+      }
       /* A story goes on: the user saw a part of a story, so the next part
          comes before the other clips that the user did not see. (shown()
          gives the next part only after the part before it.) Not when its
@@ -661,8 +701,8 @@
     }
 
     /* again: a watch-only card for a word that is not new. */
-    function makeExposure(item, prev, again) {
-      return { kind: 'exposure', itemId: item.id, task: null, again: !!again, clip: chooseClip(item, prev) };
+    function makeExposure(item, prev, again, unseen) {
+      return { kind: 'exposure', itemId: item.id, task: null, again: !!again, clip: chooseClip(item, prev, false, unseen) };
     }
 
     /* The first tap card with words is about the meaning: its answers are in

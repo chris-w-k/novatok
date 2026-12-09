@@ -66,6 +66,8 @@ var CONFIG = {
     newChance: 0.5,             // when a question is due: the chance that the next new item of the unit comes first
     newAfter: 2,                // and it comes first after N cards with no new item
     firstTaskMin: 2,            // no question on an item in the first N cards after its first card
+    watchFirst: 2,              // a new word comes in N different videos before its first question (1: the first card only). A word with fewer videos gets the videos that it has
+    watchRunMax: 5,             // at most N watch-only cards in sequence: then a question comes
     firstTaskMax: 8,            // the first question comes N cards after the first card at the latest
     watchAgainShare: 0.15,      // the share of due reviews that are watch-only cards (only for a word that has a second clip)
     /* The clips adapt to the user. A word can have many clips: a user gets as many different clips as the user needs cards,

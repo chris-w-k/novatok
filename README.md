@@ -74,7 +74,8 @@ with dog, apple and book.
 2. **Pattern stage.** The full sentence is in the new language: "Este es mi
    perro."
 
-A user who gives correct answers gets fewer repeats. A wrong answer brings
+A new word comes in two different videos before its first question
+(`watchFirst` in `src/config.js`). A user who gives correct answers gets fewer repeats. A wrong answer brings
 the word back sooner and more times. At the end of a round, the feed shows
 the result of the round.
 
